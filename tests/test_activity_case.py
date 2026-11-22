@@ -56,6 +56,16 @@ for organism in ("mouse", "human"):
     check(f"{organism}: all pathways scored, data title-cased",
           score(prog, [t[:1].upper() + t[1:].lower() for t in native]), total)
 
+    # The control below only means anything when the network really is in the organism's own case.
+    # The trimmed fixtures under tests/res_offline are upper-cased for both organisms, so there
+    # upper-casing the data matches fine and the control cannot fire — it has to be skipped, not
+    # failed. (Before this guard, running with RB_RESOURCE_DIR=tests/res_offline failed here.)
+    native_cased = sum(t == t.upper() for t in native) < len(native) / 2
+    if organism == "mouse" and not native_cased:
+        print("     (skipping the before-the-fix control: this PROGENy copy is upper-cased, "
+              "so there is nothing for the old behaviour to get wrong)")
+        continue
+
     # and the old behaviour, so the regression is recorded rather than merely fixed: upper-casing the
     # data without translating the network loses most of mouse, and nothing of human
     import decoupler as dc
@@ -83,6 +93,9 @@ if tri is not None:
 # This is the one that failed silently: it scored one or two pathways from the handful of genes that
 # happened to match and presented them as the result, with nothing to say it was incomplete.
 prog = resources.progeny("mouse")
+if prog is not None and sum(t == t.upper() for t in set(prog["target"].astype(str))) > len(set(prog["target"].astype(str))) / 2:
+    print("\n-- single cell: skipped, this PROGENy copy is upper-cased rather than mouse-cased")
+    prog = None
 if prog is not None:
     import shutil
     import tempfile

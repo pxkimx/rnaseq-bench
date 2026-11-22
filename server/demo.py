@@ -2,6 +2,7 @@
 simulation with the same cell types is generated."""
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -10,25 +11,42 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
+# Shipped with the app and read-only: inside the .app bundle, and on a Mac that has not been given
+# permission for that folder, a write there fails. Anything downloaded goes to the writable home
+# instead. Before this, Scanpy's download wrote a 5.8 MB h5ad into the bundle itself, and its own
+# ./data directory relative to wherever the launcher happened to cd to.
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+HOME = Path(os.environ.get("TL_HOME") or (Path.home() / "Library/Application Support/RNAseqBench"))
+CACHE = HOME / "examples"
+
+
+REAL = "10x PBMC 3k (Scanpy / Seurat tutorial data)"
+SIMULATED = "Simulated PBMCs, 6 donors, 3 IFN-stimulated (offline example)"
 
 
 def pbmc3k(dest: Path) -> tuple[Path, str]:
     dest.mkdir(parents=True, exist_ok=True)
     out = dest / "pbmc3k.h5ad"
-    cached = EXAMPLES / "pbmc3k_raw.h5ad"
-    if cached.exists():
-        shutil.copy(cached, out)
-        return out, "10x PBMC 3k (Scanpy / Seurat tutorial data)"
+    for cached in (CACHE / "pbmc3k_raw.h5ad", EXAMPLES / "pbmc3k_raw.h5ad"):
+        if cached.exists():
+            shutil.copy(cached, out)
+            return out, REAL
     try:
         import scanpy as sc
-        a = sc.datasets.pbmc3k()
-        a.write_h5ad(cached)
-        shutil.copy(cached, out)
-        return out, "10x PBMC 3k (Scanpy / Seurat tutorial data)"
-    except Exception:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        sc.settings.datasetdir = CACHE                 # or it downloads into ./data, wherever that is today —
+        a = sc.datasets.pbmc3k()                       # which was the app bundle. It names the file for us.
+    except Exception:                                   # genuinely offline, or the download failed
         simulate_pbmc().write_h5ad(out)
-        return out, "Simulated PBMCs, 6 donors, 3 IFN-stimulated (offline example)"
+        return out, SIMULATED
+    a.write_h5ad(out)                                   # the user gets the real data either way
+    keep = CACHE / "pbmc3k_raw.h5ad"
+    if not keep.exists():                               # scanpy usually wrote it already, under that name
+        try:
+            a.write_h5ad(keep)                          # a copy is a convenience, not a condition: a failed
+        except Exception:                               # cache write used to discard a good download
+            pass
+    return out, REAL
 
 
 def airway(dest: Path) -> tuple[list[Path], str]:

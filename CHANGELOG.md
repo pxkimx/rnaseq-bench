@@ -1,5 +1,24 @@
 # RNAseq Bench changelog
 
+## 3.10.1 — 2026-11-22
+Fixes from a read-only audit of all the desktop apps.
+- **The single-cell example no longer writes inside the app.** Scanpy's download went to `./data`
+  relative to wherever the launcher started, which is the app bundle itself — a 5.8 MB file ended up
+  inside `RNAseq Bench.app`. It now downloads and caches under
+  `~/Library/Application Support/RNAseqBench/examples`. A related trap is gone too: a failed cache
+  write used to throw away a perfectly good download and silently hand you simulated data instead,
+  so an app that could not write to its own folder would quietly stop using the real PBMC dataset.
+- **The assistant's model list is current** — Sonnet 5.5 by default, Opus 5.5 and Haiku 4.5 as
+  fallbacks, instead of the 4-series ids.
+- **Asking a bulk analysis to colour cells by a gene returns a clear "not available" instead of a
+  server error.** It has no cells to colour.
+- **Tightened the check that keeps a job's downloads inside that job's folder.** It compared text, so
+  a job whose id merely began with another's could pass; it now compares paths.
+- `tests/test_activity_case.py` no longer fails when run against the small offline copies of the
+  networks in `tests/res_offline`. Those are upper-cased for both organisms, so the "this is what the
+  old bug looked like" control cannot apply there and is now skipped, with a line saying so. Against
+  the real networks it still runs and still catches the bug.
+
 ## 3.10.0 — 2026-10-07
 - **Light or dark, your choice.** A *Light | Dark* switch sits under **Appearance** in the sidebar, on
   every page, in both the app and the browser version. Until you pick, nothing changes: the app keeps

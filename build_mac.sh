@@ -22,6 +22,9 @@ for ic in AppIcon.icns AppIcon.png; do
   [ -f "macos/RNAseq Bench.app/Contents/Resources/$ic" ] && cp "macos/RNAseq Bench.app/Contents/Resources/$ic" "$APP/Contents/Resources/$ic"
 done
 find "$APP" -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+# data/ is a scratch folder, not content: an older build let Scanpy download 5.8 MB into it inside the
+# bundle, and every rebuild carried that along. Downloads live in TL_HOME now; keep the bundle clean.
+find "$APP/Contents/Resources/app/data" -type f ! -name .gitkeep -delete 2>/dev/null || true
 chmod +x "$APP/Contents/MacOS/"* "$APP/Contents/Resources/app/launch.sh"
 echo "app updated: $APP (v$V)"
 if command -v zip >/dev/null 2>&1; then

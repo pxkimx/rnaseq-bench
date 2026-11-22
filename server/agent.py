@@ -20,8 +20,8 @@ from .geo import load_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 JOBS = Path(os.environ.get("TL_HOME", ROOT)) / "jobs"
-DEFAULT_MODEL = "claude-sonnet-4-5"
-FALLBACK_MODELS = ["claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5", "claude-sonnet-4"]
+DEFAULT_MODEL = "claude-sonnet-5-5"
+FALLBACK_MODELS = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-4-5"]
 
 
 def available_models() -> dict:
@@ -117,14 +117,14 @@ TOOLS = [
 
 def _job_dir(job: str) -> Path:
     p = (JOBS / job).resolve()
-    if not str(p).startswith(str(JOBS.resolve())) or not p.exists():
+    if not p.is_relative_to(JOBS.resolve()) or not p.exists():     # not startswith: "ab12" must not match "ab12cd"
         raise ValueError(f"unknown job {job}")
     return p
 
 
 def _safe(p: Path, root: Path) -> Path:
     q = (root / p).resolve()
-    if not str(q).startswith(str(root.resolve())):
+    if not q.is_relative_to(root.resolve()):
         raise ValueError("path escapes job folder")
     return q
 

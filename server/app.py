@@ -378,6 +378,10 @@ def select_de(jid: str, body: Selection):
 
 @app.get("/api/jobs/{jid}/gene/{gene}")
 def gene(jid: str, gene: str):
+    # a bulk analysis has neither of these; asking it for a gene's per-cell values is a bad request,
+    # not a broken server, and it used to come back as a 500 with a FileNotFoundError behind it
+    if not (JOBS / jid / "analyzed.h5ad").exists() or not (JOBS / jid / "embedding.json").exists():
+        raise HTTPException(404, "This analysis has no single-cell embedding to colour by a gene.")
     a = _adata(jid)
     emb = json.loads((JOBS / jid / "embedding.json").read_text())
     names = {g.upper(): g for g in a.var_names}
@@ -410,7 +414,7 @@ def report_name(jid: str) -> str:
 @app.get("/api/jobs/{jid}/files/{path:path}")
 def files(jid: str, path: str):
     p = (JOBS / jid / path).resolve()
-    if not str(p).startswith(str((JOBS / jid).resolve())) or not p.exists():
+    if not p.is_relative_to((JOBS / jid).resolve()) or not p.exists():   # not startswith: "ab12" must not match "ab12cd"
         raise HTTPException(404)
     dl = p.suffix in (".pdf", ".h5ad", ".csv")
     name = report_name(jid) if path == "report.pdf" else p.name

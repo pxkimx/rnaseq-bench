@@ -50,6 +50,13 @@ page says so. Deploys to Cloudflare Pages as static assets.
   rejects `ncbi-geneid` sources). `python tests/test_dossier.py` checks the offline/hung paths without network.
 - Sister apps: MassSpec Bench :8766, Structure Bench :8767 (dossier links to `#uniprot=` / `#gene=&species=`),
   Clone Bench :8768.
+- Nothing writes inside the app bundle. `launch.sh` cd's to the app folder, so any library that defaults
+  to a relative path (Scanpy's `sc.settings.datasetdir` is `./data`) lands inside `RNAseq Bench.app`, where
+  the write may also be refused. `demo.py` sets `datasetdir` to `TL_HOME/examples`; `examples/` shipped with
+  the app is read-only. Keep a download and its caching separate — a failed cache write must not discard the
+  data (it used to fall back to simulated PBMCs while online).
+- Job-path guards compare paths (`Path.is_relative_to`), never `str.startswith`: job `ab12` must not reach
+  `ab12cd`. `server/app.py` (files, gene) and `server/agent.py` (`_job_dir`, write paths).
 - Theme (3.10.0): tokens on `:root`, overridden by `:root[data-theme="light"|"dark"]`; the media query is
   written `:root:not([data-theme=…])` so an explicit choice wins. An inline script in `<head>` applies the
   saved choice **before first paint** — do not move it to the end of the page, that was the flash. The
