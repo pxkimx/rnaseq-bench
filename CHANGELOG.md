@@ -1,5 +1,11 @@
 # RNAseq Bench changelog
 
+## 3.10.2 — 2026-12-01
+- **The Start command no longer restarts the app after you quit.** With `Start RNAseq Bench.command` (Terminal mode) the server
+  ran inside `exec … | tee`; `exec` in a pipeline does not replace the script, so when the server stopped the launcher
+  fell through into the double-click branch and started a second server. It now stops with the server. The
+  double-clicked app was not affected. (Same fix as Paper Reader 1.6.2 and BioCanvas 1.2.3.)
+
 ## 3.10.1 — 2026-11-22
 Fixes from a read-only audit of all the desktop apps.
 - **The single-cell example no longer writes inside the app.** Scanpy's download went to `./data`

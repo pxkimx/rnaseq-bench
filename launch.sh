@@ -193,7 +193,10 @@ export RB_LAUNCHER_PID=$$
 if [ "$MODE" = terminal ]; then
   echo ">> Starting http://localhost:$PORT  (leave this window open; press Ctrl+C to stop)"
   ( for _ in $(seq 1 60); do curl -s -m 1 "http://localhost:$PORT/api/settings" >/dev/null 2>&1 && { open "http://localhost:$PORT"; exit 0; }; sleep 1; done ) &
-  exec "$VENV/bin/python" -m uvicorn server.app:app --port "$PORT" 2>&1 | tee -a "$LOG"
+  "$VENV/bin/python" -m uvicorn server.app:app --port "$PORT" 2>&1 | tee -a "$LOG"
+  # stop here when the server stops. ("exec" inside a pipeline does not replace this script, so without this exit it fell
+  # through into the GUI part below and started the server a second time after you quit.)
+  exit "${PIPESTATUS[0]}"
 fi
 
 # GUI mode: this launcher stays alive for as long as the server does, so RNAseq Bench is a real app
